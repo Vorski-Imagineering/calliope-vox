@@ -1,0 +1,341 @@
+/* ============================================================
+   calliope-vox: branded A4 report (print)
+   ------------------------------------------------------------
+   Brand-agnostic. make_pdf.py puts a generated :root block of
+   variables (from the brand's tokens.json) and the @page rules
+   before this file, so nothing here names a colour or a font.
+
+   Variables read (all produced by tokens.py css):
+     --c-ground --c-surface --c-ink --c-ink-body --c-ink-muted --c-rule
+     --c-brand                  (the roles in docs/brand-contract.md)
+     --f-display --f-body --f-mono
+     --s-body-weight --s-body-tracking --art-lift
+   Tints are derived here from the roles with color-mix, so the
+   contract needs no ramp steps.
+
+   The paper rules: ground colour, brand colour the only accent,
+   italic the only flourish, art between sections never behind
+   type, art composited with multiply. Pages have no side margin
+   so bands run full-bleed; .doc carries the side padding.
+   ============================================================ */
+
+:root {
+  --c-ink-soft:    color-mix(in srgb, var(--c-ink-body) 72%, var(--c-ink-muted));
+  --c-rule-soft:   color-mix(in srgb, var(--c-rule) 55%, var(--c-ground));
+  --c-code:        color-mix(in srgb, var(--c-rule) 28%, var(--c-ground));
+  --c-brand-deep:  color-mix(in srgb, var(--c-brand) 82%, var(--c-ink));
+  --c-brand-soft:  color-mix(in srgb, var(--c-brand) 85%, var(--c-ground));
+  --c-brand-mid:   color-mix(in srgb, var(--c-brand) 72%, var(--c-ground));
+  --c-brand-tint:  color-mix(in srgb, var(--c-brand) 38%, var(--c-ground));
+  --c-brand-wash:  color-mix(in srgb, var(--c-brand) 7%, var(--c-ground));
+}
+
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--c-ground);
+  font-family: var(--f-body);
+  font-weight: var(--s-body-weight);
+  letter-spacing: var(--s-body-tracking);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  font-size: 10.5pt;
+  line-height: 1.62;
+  color: var(--c-ink-body);
+}
+
+/* ---------------------------------------------------------- cover */
+.cover {
+  page: cover;
+  position: relative;
+  height: 296mm;              /* a hair under 297, or Chrome spills a blank page */
+  overflow: hidden;
+  break-after: page;
+  background: var(--c-ground);
+  isolation: isolate;
+}
+.cover-art {
+  position: absolute; left: 0; right: 0; top: 0; height: 150mm;
+  background-size: cover; background-position: center 40%;
+  mix-blend-mode: multiply; opacity: 0.85;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
+}
+.cover-mark {
+  position: absolute; top: 20mm; left: 22mm;
+  width: 15mm; height: 15mm;
+}
+.cover-text {
+  position: absolute; left: 22mm; right: 26mm; top: 158mm;
+}
+.overline, .cover .overline {
+  font-size: 7.5pt; font-weight: 500;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--c-brand);
+}
+.cover-title {
+  margin-top: 7mm;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 46pt; line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.cover-title em { color: var(--c-brand); }
+.cover-sub {
+  margin-top: 8mm; max-width: 130mm;
+  font-size: 13pt; line-height: 1.5;
+  color: var(--c-ink-soft);
+}
+.cover-foot {
+  position: absolute; left: 22mm; right: 22mm; bottom: 18mm;
+  display: flex; justify-content: space-between;
+  padding-top: 4mm; border-top: 0.5pt solid var(--c-rule);
+  font-size: 7.5pt; font-weight: 500;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--c-ink-muted);
+}
+
+/* ---------------------------------------------------------- body */
+.doc { padding: 0 22mm; }
+.doc > :first-child { margin-top: 0; }
+
+.doc h1, .doc h2, .doc h3 { text-wrap: balance; }
+.doc h1, .doc h2 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  color: var(--c-ink);
+  break-after: avoid;
+}
+.doc h1 { font-size: 32pt; margin: 0 0 6mm; }
+.doc h2 { font-size: 22pt; margin: 11mm 0 4mm; }
+.doc h1 em, .doc h2 em { color: var(--c-brand); }
+.doc h2 .eyebrow {
+  display: block; margin-bottom: 2.5mm;
+  font-family: var(--f-body);
+  font-size: 7.5pt; font-weight: 500;
+  letter-spacing: 0.22em;
+  color: var(--c-brand);
+}
+.doc h3 {
+  font-family: var(--f-body);
+  font-size: 12pt; font-weight: 500; line-height: 1.3;
+  letter-spacing: -0.005em;
+  color: var(--c-ink);
+  margin: 7mm 0 2mm;
+  break-after: avoid;
+}
+.doc h4 {
+  font-size: 7.5pt; font-weight: 500;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--c-ink-muted);
+  margin: 6mm 0 2mm;
+  break-after: avoid;
+}
+
+.doc p { line-height: var(--s-body-leading); text-wrap: pretty; margin: 0 0 3.2mm; color: var(--c-ink-body); orphans: 3; widows: 3; }
+.doc p:has(+ ul), .doc p:has(+ ol) { margin-bottom: 1.5mm; }
+.doc strong { font-weight: 600; color: var(--c-ink); }
+.doc em { font-style: italic; }
+.doc a { color: var(--c-brand-deep); border-bottom: 0.5pt solid var(--c-brand-tint); }
+
+.doc ul, .doc ol { margin: 0 0 3.5mm; padding-left: 5mm; }
+.doc li { margin: 0 0 1.2mm; padding-left: 1mm; }
+.doc ul li::marker { color: var(--c-brand-mid); }
+.doc ol li::marker { color: var(--c-brand); font-weight: 500; }
+
+.doc hr {
+  border: 0; height: 0.5pt; margin: 8mm 0;
+  background: var(--c-rule);
+}
+
+.doc code, .doc pre { font-family: var(--f-mono); }
+.doc code {
+  letter-spacing: 0;
+  font-size: 8.5pt; padding: 0.3mm 1.2mm;
+  background: var(--c-code); border: 0.5pt solid var(--c-rule-soft);
+  border-radius: 1mm; color: var(--c-brand-deep);
+}
+.doc pre {
+  margin: 0 0 4mm; padding: 4mm 5mm;
+  background: var(--c-code); border: 0.5pt solid var(--c-rule-soft);
+  border-radius: 2mm; break-inside: avoid;
+  font-size: 8.5pt; line-height: 1.55; white-space: pre-wrap;
+}
+.doc pre code { background: none; border: 0; padding: 0; }
+
+.pagebreak { break-after: page; }
+
+/* ---------------------------------------------------------- pull quote */
+/* Serif italic, forest, with air above and below. No art behind it, ever. */
+.doc blockquote {
+  margin: 9mm 8mm 9mm 0;
+  padding: 0 0 0 7mm;
+  border-left: 0.75pt solid var(--c-brand-tint);
+  break-inside: avoid;
+}
+.doc blockquote p {
+  margin: 0;
+  font-family: var(--f-display);
+  font-style: italic;
+  font-size: 17pt; line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--c-brand-deep);
+}
+.doc blockquote cite {
+  display: block; margin-top: 3mm;
+  font-style: normal;
+  font-size: 7.5pt; font-weight: 500;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--c-ink-muted);
+}
+
+/* ---------------------------------------------------------- tables */
+.doc table {
+  width: 100%; margin: 2mm 0 6mm;
+  border-collapse: collapse;
+  font-size: 9pt; line-height: 1.45;
+  break-inside: auto;
+}
+.doc thead th {
+  text-align: left;
+  font-size: 6.8pt; font-weight: 500;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--c-ink-muted);
+  padding: 0 3mm 2mm 0;
+  border-bottom: 0.75pt solid var(--c-brand);
+}
+.doc td {
+  padding: 1.6mm 3mm 1.6mm 0;
+  border-bottom: 0.5pt solid var(--c-rule);
+  vertical-align: top;
+}
+.doc tr { break-inside: avoid; }
+.doc thead { display: table-header-group; }
+
+/* ---------------------------------------------------------- stats */
+.stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(32mm, 1fr));
+  gap: 6mm; margin: 6mm 0 8mm;
+  padding: 5mm 0; border-top: 0.5pt solid var(--c-rule); border-bottom: 0.5pt solid var(--c-rule);
+  break-inside: avoid;
+}
+.stat .n {
+  font-family: var(--f-display);
+  font-size: 30pt; line-height: 1; letter-spacing: -0.02em;
+  color: var(--c-brand);
+}
+.stat .t { margin-top: 2mm; font-size: 8.5pt; line-height: 1.4; color: var(--c-ink-soft); }
+
+/* ---------------------------------------------------------- note / agent */
+.note {
+  margin: 5mm 0 6mm; padding: 5mm 6mm;
+  background: var(--c-brand-wash);
+  border-radius: 2mm;
+  break-inside: avoid;
+}
+.note > :last-child { margin-bottom: 0; }
+.note-title {
+  margin-bottom: 2mm;
+  font-size: 7pt; font-weight: 500;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--c-brand);
+}
+/* An agent's voice: the site's agent bubble — a soft forest-300 left edge,
+   white card, never an avatar. */
+.agent {
+  margin: 5mm 0 6mm; padding: 4mm 6mm;
+  background: var(--c-surface);
+  border-left: 1.2mm solid var(--c-brand-tint);
+  border-radius: 0 2mm 2mm 0;
+  break-inside: avoid;
+}
+.agent > :last-child { margin-bottom: 0; }
+.agent .note-title { color: var(--c-brand-soft); }
+
+/* ---------------------------------------------------------- photo */
+.photo { margin: 6mm 0; break-inside: avoid; }
+.photo img { display: block; width: 100%; max-height: 110mm; object-fit: cover; border-radius: 1.5mm; }
+.photo figcaption { margin-top: 2mm; font-size: 8pt; color: var(--c-ink-muted); }
+.doc p > img { max-width: 100%; }
+
+/* ============================================================
+   INK RELIEF — the site's devices, on paper
+   ============================================================ */
+
+/* Wash rule: a slim wordless band between sections, full-bleed. */
+.wash-rule {
+  position: relative;
+  height: 34mm;
+  margin: 4mm -22mm;
+  background: var(--c-ground);   /* multiply needs a ground inside the isolated group */
+  isolation: isolate;
+  break-inside: avoid;
+}
+.wash-rule .art {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  mix-blend-mode: multiply; opacity: 0.7;
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+          mask-image:
+    linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+}
+.wash-rule.flip .art { transform: scaleX(-1); }
+
+/* Chapter band: the loud one. Starts a page. */
+.chapter-band {
+  position: relative;
+  break-before: page; break-after: avoid;
+  height: 52mm;
+  margin: 0 -22mm 10mm;              /* out to both edges; a negative top margin
+                                        leaks a strip of art onto the previous page */
+  background: var(--c-ground);
+  padding: 0 22mm;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  isolation: isolate;
+}
+.chapter-band .art {
+  position: absolute; inset: 0; z-index: -1;
+  background-size: cover; background-position: center 35%;
+  mix-blend-mode: multiply; opacity: 0.8;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+}
+.chapter-band .numeral {
+  font-family: var(--f-display);
+  font-style: italic;
+  font-size: 40pt; line-height: 1;
+  color: var(--c-brand);
+}
+.chapter-band .label {
+  margin-top: 2mm;
+  font-size: 7.5pt; font-weight: 500;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--c-ink-body);
+}
+
+/* Art aside: prose beside an orb. `flip` puts the orb on the left. */
+/* Same rules as the site's .art-aside: top-aligned (a short paragraph beside
+   a centred orb leaves a hole under it), flip mirrors the column widths too,
+   and the orb is never masked or cover-cropped: the brushwork runs to the
+   image edge and either one amputates it. */
+.art-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 9mm; align-items: start;
+  margin: 6mm 0 7mm;
+  break-inside: avoid;
+}
+.art-aside.flip { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); }
+.art-aside.flip figure { order: -1; }
+.art-aside figure { margin: 0; }   /* no isolation: multiply must reach the page */
+.art-aside figure img {
+  display: block; width: 100%; aspect-ratio: 1;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: brightness(var(--art-lift));  /* art sits on art.ground; this lifts it to white */
+}
+.art-aside .prose > :last-child { margin-bottom: 0; }

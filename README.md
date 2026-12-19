@@ -98,6 +98,18 @@ The blazon belongs to the house. Calliope never copies one house's colours, word
 
 ---
 
+## What is here now
+
+| Where | What |
+|---|---|
+| [`docs/brand-contract.md`](docs/brand-contract.md) | The brand contract: the standard `brand/` folder and the one token schema (DTCG 2025.10), with how audax.earth and the-gathering.earth convert to it |
+| [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | The marketplace. Install in Claude Code with `/plugin install calliope-vox --marketplace Vorski-Imagineering/calliope-vox` |
+| [`plugins/calliope-vox/skills/`](plugins/calliope-vox/skills) | `brand-kit` (make or check a brand kit in the contract shape) and `report-pdf` (branded A4 PDF from Markdown) |
+| [`plugins/calliope-vox/tools/`](plugins/calliope-vox/tools) | `tokens.py` (check, fix and read any brand's tokens) and `make_pdf.py` (Markdown to PDF), Python 3 and Chrome only |
+| [`examples/audax-earth/`](examples/audax-earth) | audax.earth's brand-kit report rendered by the shared tool, compared with the original |
+
+---
+
 ## The order of the first songs
 
 1. **audax.earth**: the first hall rebuilt, and the trial of every form.
