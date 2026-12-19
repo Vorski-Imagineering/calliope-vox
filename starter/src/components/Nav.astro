@@ -1,0 +1,18 @@
+---
+/* Site navigation: real <a href> links, so it works without JavaScript, is crawlable and
+   can be middle-clicked. Never a <button> with a click handler for navigation. */
+import { site } from '../site.config';
+import { navPages, href, HOME, type RouteKey } from '../lib/routes';
+interface Props { page?: RouteKey }
+const { page } = Astro.props;
+---
+<header class="site-header">
+  <nav class="container nav" aria-label="Main">
+    <a class="brand" href={href(HOME)}><img src={site.logo} alt="" width="28" height="28"><span>{site.name}</span></a>
+    <ul>
+      {navPages().map((p) => (
+        <li><a href={href(p.key)} aria-current={p.key === page ? 'page' : undefined}>{p.label}</a></li>
+      ))}
+    </ul>
+  </nav>
+</header>

@@ -1,0 +1,33 @@
+/* The one place for facts about this site. Everything else (head, JSON-LD, robots.txt,
+   llms.txt, the footer) reads from here. The look is not here: it comes from
+   brand/tokens.json through scripts/tokens-css.mjs. */
+
+export const site = {
+  /** Production origin, no trailing slash. The build uses SITE_URL from the environment
+      when it is set (the shared workflows set it), else this. */
+  url: 'https://example.org',
+  name: 'Calliope Starter',
+  /** One sentence: what this site is. Used for the home description, Organization and llms.txt. */
+  description: 'A static site built from the calliope-vox Astro starter: every page readable without JavaScript.',
+  lang: 'en',
+  /** Open Graph locale for `lang`. */
+  locale: 'en_US',
+  /** 1200×630 share card under public/; a route can set its own. */
+  defaultImage: '/og/default.png',
+  defaultImageAlt: 'Calliope Starter: a static site readable by people, search engines and agents',
+  /** Shown as a link icon and used as the Organization logo (square, at least 112 px). */
+  logo: '/logo.svg',
+  favicon: '/favicon.svg',
+  organization: {
+    name: 'Calliope Starter',
+    /** Other profiles of the same organisation (LinkedIn, GitHub, ...): schema.org sameAs. */
+    sameAs: [] as string[],
+  },
+  /** robots.txt policy. 'open' allows every crawler, including AI training crawlers. */
+  robots: 'open' as 'open' | 'closed',
+  /** Old hash-routed links to forward on the home page, e.g. { camp: '/camp/' } sends
+      /#camp to /camp/ and /#camp/dates to /camp/#dates. Empty for a new site. */
+  hashForward: {} as Record<string, string>,
+} as const;
+
+export type Site = typeof site;

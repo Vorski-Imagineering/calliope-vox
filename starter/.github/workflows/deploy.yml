@@ -1,0 +1,29 @@
+# Build once and publish only dist/ to GitHub Pages, on every push to main.
+#
+# One-time set-up: Settings > Pages > Source: GitHub Actions
+# (or: gh api -X PUT repos/<owner>/<repo>/pages -f build_type=workflow).
+# For a migration, keep the old site live until the switch: add
+#   if: vars.PAGES_FROM_ACTIONS == 'true'
+# to the job below, and set that repository variable at the switch (website-migrate skill).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-deploy.yml@v1
+    with:
+      site: https://example.org
+      # cname: true

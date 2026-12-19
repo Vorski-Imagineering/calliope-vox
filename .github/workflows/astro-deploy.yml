@@ -1,0 +1,138 @@
+# Reusable: build an Astro static site once and publish only its build output to GitHub Pages.
+#
+#   install (npm ci) -> build -> check the built site -> upload dist/ -> deploy to Pages
+#
+# The check is the same as astro-quality's (without astro check), so a broken build never
+# replaces the live copy; Pages keeps serving the last good deployment when this fails.
+#
+# One-time set-up in the site's repository: Settings > Pages > Source: GitHub Actions
+# (or: gh api -X PUT repos/<owner>/<repo>/pages -f build_type=workflow).
+#
+# Caller (.github/workflows/deploy.yml in the site's repository). The caller must grant
+# pages: write and id-token: write; a called workflow cannot widen its caller's permissions.
+#
+#   on: { push: { branches: [main] }, workflow_dispatch: {} }
+#   permissions: { contents: read, pages: write, id-token: write }
+#   concurrency: { group: pages, cancel-in-progress: false }
+#   jobs:
+#     deploy:
+#       uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-deploy.yml@v1
+#       with:
+#         site: https://example.org
+name: astro-deploy
+
+on:
+  workflow_call:
+    inputs:
+      site:
+        description: Production origin, e.g. https://audax.earth (no trailing slash). Passed to the build as SITE_URL and used to check canonicals.
+        type: string
+        required: true
+      node-version:
+        description: Node.js version
+        type: string
+        default: '24'
+      working-directory:
+        description: Folder holding package.json (relative to the repository root)
+        type: string
+        default: '.'
+      build-command:
+        description: Command that builds the site into dist/
+        type: string
+        default: npm run build
+      dist:
+        description: Build output folder, relative to working-directory
+        type: string
+        default: dist
+      check:
+        description: Run the shared built-site check before uploading (recommended)
+        type: boolean
+        default: true
+      min-text:
+        description: Minimum characters of text an indexable page must have without JavaScript
+        type: number
+        default: 250
+      cname:
+        description: Require a CNAME file in the build output matching the site's host
+        type: boolean
+        default: false
+      extra-check:
+        description: Optional site-specific command run after the shared check (in working-directory)
+        type: string
+        default: ''
+      tools-ref:
+        description: Ref of Vorski-Imagineering/calliope-vox to take check-site.mjs from; keep it equal to the ref you call this workflow at
+        type: string
+        default: v1
+    outputs:
+      page_url:
+        description: The URL GitHub Pages reports for the deployment
+        value: ${{ jobs.deploy.outputs.page_url }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      SITE_URL: ${{ inputs.site }}
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: ${{ inputs.build-command }}
+
+      - name: Fetch the shared site checker (calliope-vox@${{ inputs.tools-ref }})
+        if: inputs.check
+        env:
+          REF: ${{ inputs.tools-ref }}
+        run: |
+          curl -fsSL --retry 3 \
+            "https://raw.githubusercontent.com/Vorski-Imagineering/calliope-vox/${REF}/plugins/calliope-vox/tools/check-site.mjs" \
+            -o "$RUNNER_TEMP/check-site.mjs"
+
+      - name: Check the built site
+        if: inputs.check
+        env:
+          DIST: ${{ inputs.dist }}
+          MIN_TEXT: ${{ inputs.min-text }}
+          CNAME: ${{ inputs.cname && '--cname' || '' }}
+        run: node "$RUNNER_TEMP/check-site.mjs" --dist "$DIST" --site "$SITE_URL" --min-text "$MIN_TEXT" $CNAME
+
+      - name: Site-specific check
+        if: inputs.extra-check != ''
+        run: ${{ inputs.extra-check }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ inputs.working-directory }}/${{ inputs.dist }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

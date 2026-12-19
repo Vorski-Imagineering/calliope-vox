@@ -1,0 +1,27 @@
+---
+/* Branded not-found page. GitHub Pages serves dist/404.html with status 404 for any path
+   that does not exist. Not in the sitemap (noindex). If the site forwards old hash links,
+   /missing/#key is sent home, where the forwarder takes it on. */
+import Base from '../layouts/Base.astro';
+import { navPages, href, HOME } from '../lib/routes';
+import { site } from '../site.config';
+const forwardKeys = Object.keys(site.hashForward);
+---
+<Base title={`Page not found - ${site.name}`} description={`This page does not exist on ${site.name}.`} noindex>
+  <section class="section">
+    <div class="narrow">
+      <p class="overline">404 · Not found</p>
+      <h1>This page is not here</h1>
+      <p class="lead">It may have moved, or the address may be mistyped.</p>
+      <ul>
+        {navPages().map((p) => <li><a href={href(p.key)}>{p.label}</a></li>)}
+      </ul>
+      <p><a class="button" href={href(HOME)}>Back to the start</a></p>
+    </div>
+  </section>
+  {forwardKeys.length > 0 && (
+    <script is:inline define:vars={{ keys: forwardKeys }}>
+      if (keys.indexOf(location.hash.slice(1).split('/')[0]) >= 0) location.replace('/' + location.hash);
+    </script>
+  )}
+</Base>

@@ -1,7 +1,7 @@
 {
   "name": "calliope-vox",
-  "description": "Brand kits in one standard shape (the brand contract) and branded A4 PDF reports from Markdown, for every brand repository",
-  "version": "0.1.0",
+  "description": "Brand kits in one standard shape (the brand contract), branded A4 PDF reports from Markdown, and websites every reader can read: migrate a site to the Astro stack and check its SEO",
+  "version": "0.2.0",
   "author": {
     "name": "Vorski-Imagineering"
   },

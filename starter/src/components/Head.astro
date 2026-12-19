@@ -1,0 +1,55 @@
+---
+/* The shared head: title, description, self canonical, Open Graph and Twitter tags with a
+   1200×630 card, JSON-LD, favicon, sitemap link. Everything a crawler or agent reads
+   without running JavaScript. Used by layouts/Base.astro; a page never writes these tags. */
+import { site } from '../site.config';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Path of this page (e.g. /about/). Omit for pages without a canonical (404). */
+  path?: string;
+  image?: string;
+  imageAlt?: string;
+  lang?: string;
+  /** 'article' for posts and reports, else 'website'. */
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>[];
+}
+const { title, description, path, noindex = false, type = 'website', jsonLd = [] } = Astro.props;
+const origin = (Astro.site?.href ?? site.url + '/').replace(/\/+$/, '');
+const canonical = path ? new URL(path, origin + '/').href : undefined;
+const image = new URL(Astro.props.image ?? site.defaultImage, origin + '/').href;
+const imageAlt = Astro.props.imageAlt ?? (Astro.props.image ? undefined : site.defaultImageAlt);
+const lang = Astro.props.lang ?? site.lang;
+const locale = lang === site.lang ? site.locale : lang.replace('-', '_');
+// Inside <script> JSON, "</" must not appear literally.
+const ld = (d: unknown) => JSON.stringify(d).replace(/</g, '\\u003c');
+---
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{title}</title>
+<meta name="description" content={description}>
+{canonical && <link rel="canonical" href={canonical}>}
+{noindex && <meta name="robots" content="noindex">}
+
+<meta property="og:type" content={type}>
+<meta property="og:site_name" content={site.name}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+{canonical && <meta property="og:url" content={canonical}>}
+<meta property="og:image" content={image}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+{imageAlt && <meta property="og:image:alt" content={imageAlt}>}
+<meta property="og:locale" content={locale}>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+<meta name="twitter:image" content={image}>
+{imageAlt && <meta name="twitter:image:alt" content={imageAlt}>}
+{jsonLd.map((d) => <script type="application/ld+json" set:html={ld(d)} />)}
+
+<link rel="icon" href={site.favicon} type="image/svg+xml">
+<link rel="sitemap" href="/sitemap-index.xml">
