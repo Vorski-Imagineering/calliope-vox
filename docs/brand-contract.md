@@ -1,6 +1,6 @@
 # The brand contract
 
-**Status:** draft 1, 19 December 2026, for Victor's review. Nothing in this repository depends on it yet; the tools (`make_pdf.py`, the token tool) will be written against it once the schema is agreed.
+**Status:** contract version 1, approved by Victor on 19 December 2026 (the six decisions in section 7 were all taken as proposed; the Gathering's source of truth is its live stylesheets). The tools in `plugins/calliope-vox/tools/` read exactly this schema.
 
 Every brand repository stores its brand in one standard shape, and every shared tool reads only that shape. A tool never learns that a brand's forest green is called `forest-700`; it asks for the brand's `role.brand` colour. This page defines the shape, the one token schema, and how audax.earth and the-gathering.earth convert to it.
 
@@ -131,6 +131,7 @@ DTCG has nowhere for files, logos or art. One group, `brand`, holds no tokens an
     "art": {
       "ground": "#ECEEED",
       "blend": "multiply",
+      "defaults": { "cover": "crest", "chapter": "crest", "wash": "wave", "aside": "orbHalf" },
       "items": { "crest": "../assets/backgrounds/....webp" }
     }
   } }
@@ -145,6 +146,7 @@ DTCG has nowhere for files, logos or art. One group, `brand`, holds no tokens an
 | `logos.minSize` | no | smallest legal size, screen and print |
 | `fonts.stylesheet` | yes if the brand ships its fonts | a CSS file of `@font-face` rules; tools link it as is |
 | `art.items` | no | named images for covers and bands; `art.ground` and `art.blend` say how they sit on the page |
+| `art.defaults` | no | which art key a report uses when none is named: `cover`, `chapter`, `wash`, `aside` (else the first item) |
 | `generatedBy` | no | the command that writes this file; present means "do not edit by hand" |
 
 Other conversions forced by the format:
@@ -232,6 +234,19 @@ This is the harder conversion, and the more important finding: **the Gathering h
 | `brand/logos/*.svg` (`--on-light`, `--on-dark`) | `brand…logos.primary` | already follows the naming this contract adopts. Minimum 180 px / 50 mm |
 | `style/tokens/fonts.css` | `brand…fonts.stylesheet` | |
 
+**For the Gathering team: where the kit file disagrees with the live stylesheet.** The stylesheet is the source of truth, so these are corrections to make in `brand/kit/` (`brand-tokens.json`, `BRAND_GUIDE.md`):
+
+| Item | Kit says | Live stylesheet says |
+|---|---|---|
+| Olive on dark (`olive-green-400`) | `#B8BB78` (JSON and guide) | `#b9bb72` (`style/tokens/colors.css`; `style/README.md` also says `#B9BB72`) |
+| Body text size | 16 (guide: "Body: 16pt") | `--fs-body: 18px`; 16 px is `--fs-body-sm` |
+| Small text | 12 (guide: "Body small: 12pt") | no 12 px token; the smallest body size is 16 px |
+| Radii | 4, 8, 12, 16 | `--radius-sm/md/lg` 4, 8, 12 and pill; no 16 |
+| Units | `pt` in the guide's type hierarchy | `px` in the stylesheet |
+| Heading sizes | Heading 32, Subheading 24 | no heading size tokens (only block title 80, intro 28) |
+| Country accents | one hex per country | four shades per country (`-dark`, `-accent`, `-on-dark`, `-light`) |
+| Orange role name | "Orange accent" | `--highlight`; `--accent` is the olive |
+
 **Gaps in the-gathering.earth:**
 
 1. **Two sources, with disagreements.** Kit `olive400` is `#B8BB78`, the stylesheet's `--olive-green-400` is `#b9bb72`. Body text is 16 px in the kit's guide and 18 px (`--fs-body`) in the stylesheet. Kit `radii` has 16 px; the stylesheet does not. The kit's hierarchy is in `pt`, the stylesheet's in `px`. One of them must be declared the source before conversion; the live stylesheet is the natural choice.
@@ -264,13 +279,13 @@ Nothing below has been done. Neither repository was changed.
 
 Both repositories keep their own `brand/`; the shared plugin only reads it.
 
-## 7. Decisions for Victor
+## 7. Decisions (all approved, 19 December 2026)
 
 1. **Role names (section 3.1).** `brand`, `cta`, `highlight`, `link`, `ground`, `ground-deep`, `ink`, `ink-body`, `ink-muted`, `rule` are my proposal. They are cheap to rename now and expensive after three brands use them.
 2. **`hex` required, uppercase, alongside DTCG's `components`.** The alternative is a pure-DTCG file where tools compute hex from components. Required hex makes every file diff-readable and every tool simple, and costs one derived field.
 3. **Paths relative to `tokens.json`, `../` allowed within the repository.** The alternative (everything under `brand/`) means copying audax.earth's assets and risks the drift its README says it avoids.
 4. **Four fixed font roles (display, body, mono, optional ui)** and **seven required type styles.** The Gathering needs the `ui` role; audax.earth needs the style pairings authored.
-5. **Em tracking stored as pixels per style.** The format cannot hold `em`. Say if you would rather keep a parallel `number` token in em and accept a non-standard use of the type.
-6. **Gathering source of truth:** live stylesheet (my recommendation) or the kit file.
+5. **Em tracking stored as pixels per style.** The format cannot hold `em`.
+6. **Gathering source of truth:** the live stylesheets (what visitors see), not the kit file.
 
 Not decided here and not needed yet: voice schema, templates schema, per-channel social specs, dark-mode token sets (the Resolver Module 2025.10 exists for theming; no brand needs it today).
