@@ -1,6 +1,8 @@
 # calliope-vox
 
-![Calliope, muse of eloquence, speaking a single ribbon of ink that divides into a scroll, a window, a printed card, a wax seal and a banner, in green watercolour on warm paper](assets/cover.webp)
+![Calliope, muse of eloquence, in profile against darkness, breathing out a ribbon of green light that unfolds into a page, a browser window, a pressed botanical leaf and a sacred-geometry seal](assets/cover.webp)
+
+<sub>Image based on [Claudia](https://claudia.gallery/) by @anabology.</sub>
 
 *One voice, sung by many houses, heard in every hall.*
 
