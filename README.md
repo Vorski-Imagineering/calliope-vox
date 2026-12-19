@@ -1,5 +1,7 @@
 # calliope-vox
 
+![Calliope, muse of eloquence, speaking a single ribbon of ink that divides into a scroll, a window, a printed card, a wax seal and a banner, in green watercolour on warm paper](assets/cover.webp)
+
 *One voice, sung by many houses, heard in every hall.*
 
 ---
