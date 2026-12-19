@@ -37,7 +37,7 @@ brand/
 
 Rules:
 
-- `tokens.json` is the only file a shared tool must parse. `README.md` and `voice.md` are for people and for the assistant reading the repo.
+- `tokens.json` is the only file a shared tool must parse, and the one source of the brand's colours, fonts, logo and art. A brand may add `report.css` beside it for report layout devices only (no colour values, no font names); `make_pdf.py` enforces that (report-pdf skill). A website turns `tokens.json` into CSS variables with the same names (`starter/scripts/tokens-css.mjs`). `README.md` and `voice.md` are for people and for the assistant reading the repo.
 - **Paths in `tokens.json` are relative to the folder holding `tokens.json`, and may climb out with `../` inside the same repository.** That lets a repository whose assets already live elsewhere (audax.earth keeps them in `assets/`) adopt the contract without moving a file. The folders above are the default home for new material, not a demand to relocate old.
 - Logo file names follow the-gathering.earth's existing convention (`--on-light`, `--on-dark`), which audax.earth does not yet use.
 - `tokens.json` can be **generated** from a repository's real source (audax.earth generates it from `colors_and_type.css`). If so it says so in `brand.$extensions.calliope-vox.generatedBy`, and nobody edits it by hand.

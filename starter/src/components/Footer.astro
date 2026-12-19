@@ -1,0 +1,13 @@
+---
+import { site } from '../site.config';
+import { footerPages, href } from '../lib/routes';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="container footer">
+    <p>© {year} {site.organization.name}</p>
+    <ul>
+      {footerPages().map((p) => <li><a href={href(p.key)}>{p.label}</a></li>)}
+    </ul>
+  </div>
+</footer>

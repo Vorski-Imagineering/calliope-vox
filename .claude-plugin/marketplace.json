@@ -8,7 +8,7 @@
     {
       "name": "calliope-vox",
       "source": "./plugins/calliope-vox",
-      "description": "Brand contract skills and tools: create a brand kit in the standard shape, and render branded A4 PDF reports from Markdown"
+      "description": "Brand contract skills and tools: brand kits, branded A4 PDF reports, website migration to Astro and SEO checks for people, search engines and agents"
     }
   ]
 }

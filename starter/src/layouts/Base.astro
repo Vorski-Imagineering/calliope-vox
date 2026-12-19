@@ -1,0 +1,63 @@
+---
+/* Every page's document. Pages pass `page` (a key in routes.ts) and get title,
+   description, canonical, share card and language from the registry. Pages outside the
+   registry (404, one-off pages) pass `title`, `description` and `noindex` instead.
+
+   No-JS rule: content is visible without JavaScript. A script may add effects; to hide
+   something until a script reveals it, style it under `.js` (set on <html> before paint),
+   so it stays visible when scripts do not run. */
+import '../styles/tokens.css';
+import '../styles/global.css';
+import Head from '../components/Head.astro';
+import HashForward from '../components/HashForward.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../site.config';
+import { route, href, HOME, type RouteKey, type Route } from '../lib/routes';
+import { organization, website } from '../lib/structured-data';
+
+interface Props {
+  page?: RouteKey;
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  type?: 'website' | 'article';
+  /** Extra JSON-LD for this page (event(), article() from lib/structured-data). */
+  jsonLd?: Record<string, unknown>[];
+  /** false for a stand-alone page that draws its own header and footer. */
+  chrome?: boolean;
+}
+const { page, noindex = false, type, chrome = true } = Astro.props;
+const r: Partial<Route> = page ? route(page) : {};
+const title = Astro.props.title ?? r.title ?? site.name;
+const description = Astro.props.description ?? r.description ?? site.description;
+const lang = r.lang ?? site.lang;
+const jsonLd = [...(page === HOME ? [organization(), website()] : []), ...(Astro.props.jsonLd ?? [])];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  {page === HOME && <HashForward map={site.hashForward} />}
+  <script is:inline>document.documentElement.classList.add('js')</script>
+  <Head
+    title={title}
+    description={description}
+    path={page && !noindex ? href(page) : undefined}
+    image={r.image}
+    imageAlt={r.imageAlt}
+    lang={lang}
+    type={type}
+    noindex={noindex}
+    jsonLd={jsonLd}
+  />
+  <slot name="head" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  {chrome && <Nav page={page} />}
+  <main id="main">
+    <slot />
+  </main>
+  {chrome && <Footer />}
+</body>
+</html>

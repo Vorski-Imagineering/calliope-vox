@@ -1,0 +1,115 @@
+# Reusable: quality checks for an Astro static site, run on every pull request.
+#
+#   install (npm ci) -> astro check -> build -> check the built site as a crawler reads it
+#
+# The built-site check is plugins/calliope-vox/tools/check-site.mjs, fetched from this
+# repository at `tools-ref` (keep it equal to the tag you call this workflow at). Per page:
+# one <h1>, title, description, self canonical, Open Graph and Twitter tags, share image
+# present, real text without JavaScript, valid JSON-LD, internal links and assets resolve.
+# Site: robots.txt, sitemap equal to the indexable pages, 404, llms.txt links.
+#
+# Caller (.github/workflows/quality.yml in the site's repository):
+#
+#   on: { pull_request: {}, workflow_dispatch: {} }
+#   permissions: { contents: read }
+#   jobs:
+#     quality:
+#       uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1
+#       with:
+#         site: https://example.org
+name: astro-quality
+
+on:
+  workflow_call:
+    inputs:
+      site:
+        description: Production origin, e.g. https://audax.earth (no trailing slash). Passed to the build as SITE_URL and used to check canonicals.
+        type: string
+        required: true
+      node-version:
+        description: Node.js version
+        type: string
+        default: '24'
+      working-directory:
+        description: Folder holding package.json (relative to the repository root)
+        type: string
+        default: '.'
+      build-command:
+        description: Command that builds the site into dist/
+        type: string
+        default: npm run build
+      dist:
+        description: Build output folder, relative to working-directory
+        type: string
+        default: dist
+      astro-check:
+        description: Run `astro check` (type and template check) before building
+        type: boolean
+        default: true
+      min-text:
+        description: Minimum characters of text an indexable page must have without JavaScript
+        type: number
+        default: 250
+      cname:
+        description: Require a CNAME file in the build output matching the site's host
+        type: boolean
+        default: false
+      extra-check:
+        description: Optional site-specific command run after the shared check (in working-directory), e.g. node tools/check-routes.mjs
+        type: string
+        default: ''
+      tools-ref:
+        description: Ref of Vorski-Imagineering/calliope-vox to take check-site.mjs from; keep it equal to the ref you call this workflow at
+        type: string
+        default: v1
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      SITE_URL: ${{ inputs.site }}
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check (astro check)
+        if: inputs.astro-check
+        run: npx astro check
+
+      - name: Build
+        run: ${{ inputs.build-command }}
+
+      - name: Fetch the shared site checker (calliope-vox@${{ inputs.tools-ref }})
+        env:
+          REF: ${{ inputs.tools-ref }}
+        run: |
+          curl -fsSL --retry 3 \
+            "https://raw.githubusercontent.com/Vorski-Imagineering/calliope-vox/${REF}/plugins/calliope-vox/tools/check-site.mjs" \
+            -o "$RUNNER_TEMP/check-site.mjs"
+
+      - name: Check the built site (raw HTML, head, links, sitemap, robots)
+        env:
+          DIST: ${{ inputs.dist }}
+          MIN_TEXT: ${{ inputs.min-text }}
+          CNAME: ${{ inputs.cname && '--cname' || '' }}
+        run: node "$RUNNER_TEMP/check-site.mjs" --dist "$DIST" --site "$SITE_URL" --min-text "$MIN_TEXT" $CNAME
+
+      - name: Site-specific check
+        if: inputs.extra-check != ''
+        run: ${{ inputs.extra-check }}

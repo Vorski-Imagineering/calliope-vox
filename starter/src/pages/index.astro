@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/routes';
+import { site } from '../site.config';
+---
+<Base page="home">
+  <section class="section">
+    <div class="narrow">
+      <p class="overline">{site.name}</p>
+      <h1 class="display">Every page readable from its first response</h1>
+      <p class="lead">{site.description}</p>
+      <p>
+        This is the home page of a new site made from the calliope-vox Astro starter. Its
+        HTML arrives complete: a person, a search engine or an agent that reads the page
+        without running JavaScript finds the same words you are reading now.
+      </p>
+      <p><a class="button" href={href('about')}>What the starter gives you</a></p>
+    </div>
+  </section>
+  <section class="section section--alt">
+    <div class="narrow">
+      <h2>Replace this page</h2>
+      <p>
+        Change the facts in <code>src/site.config.ts</code>, the pages in
+        <code>src/lib/routes.ts</code>, and the look in <code>brand/tokens.json</code>.
+        The build regenerates the brand's CSS variables, the sitemap, robots.txt and llms.txt.
+      </p>
+    </div>
+  </section>
+</Base>

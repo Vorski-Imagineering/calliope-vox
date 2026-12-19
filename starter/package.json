@@ -1,0 +1,21 @@
+{
+  "name": "calliope-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tokens": "node scripts/tokens-css.mjs",
+    "dev": "npm run tokens && astro dev",
+    "build": "npm run tokens && astro build",
+    "preview": "astro preview",
+    "check": "npm run tokens && astro check",
+    "check:site": "node scripts/check-site.mjs"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.5.2",
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8"
+  }
+}

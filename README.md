@@ -90,8 +90,6 @@ The blazon belongs to the house. Calliope never copies one house's colours, word
 
 ## How a house joins
 
-> *Status: being founded, December 2026. The steps below describe the intended path; commands appear here as they become real.*
-
 1. Install the `calliope-vox` plugin in Claude Code from this repository's marketplace.
 2. Write the house's blazon with `brand-kit`.
 3. Bring its hall across with `website-migrate`, or raise a new one from the starter.
@@ -100,15 +98,94 @@ The blazon belongs to the house. Calliope never copies one house's colours, word
 
 ---
 
+## How a site uses calliope-vox
+
+A site's repository holds only its own content, brand and two short workflow files. Everything that
+builds, checks and publishes it lives here, and reaches it four ways:
+
+| What | How the site gets it | How updates reach it |
+|---|---|---|
+| **Skills** (`website-migrate`, `website-seo`, `brand-kit`, `report-pdf`) | `/plugin marketplace add Vorski-Imagineering/calliope-vox`, then `/plugin install calliope-vox@calliope-vox`, once per machine | plugin update; nothing changes in the site |
+| **Workflows** (build, check, deploy) | two callers in `.github/workflows/` (below) | move the `@v1` tag; a site pinned to a commit takes updates when it chooses |
+| **Starter** | `npm create astro@latest -- --template Vorski-Imagineering/calliope-vox/starter my-site` | none: a copy, which is why shared code moves into a package after the third site |
+| **Brand** | the site's own `brand/tokens.json`, in the [brand contract](docs/brand-contract.md) shape | the brand's own repository |
+
+### A new site
+
+```bash
+npm create astro@latest -- --template Vorski-Imagineering/calliope-vox/starter my-site
+```
+
+Then follow [`starter/README.md`](starter/README.md): set the URL and name in `src/site.config.ts`,
+replace `brand/tokens.json`, add pages to `src/lib/routes.ts`, set `site:` in the two workflow files,
+and turn on Pages with source "GitHub Actions". (If `npm create astro` is unavailable:
+`npx giget@latest gh:Vorski-Imagineering/calliope-vox/starter my-site`.)
+
+### An existing site
+
+Use the `website-migrate` skill. It keeps the live site serving until the new one matches it, page
+by page, and makes the switch one setting you can flip back.
+
+### The workflow callers
+
+```yaml
+# .github/workflows/quality.yml: on every pull request
+on: { pull_request: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  quality:
+    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1
+    with:
+      site: https://example.org
+```
+
+```yaml
+# .github/workflows/deploy.yml: on every push to main
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  deploy:
+    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-deploy.yml@v1
+    with:
+      site: https://example.org
+```
+
+| Input | Default | Meaning |
+|---|---|---|
+| `site` | required | production origin; the build gets it as `SITE_URL`, the check compares canonicals with it |
+| `node-version` | `24` | Node.js version |
+| `working-directory` | `.` | folder holding `package.json` |
+| `build-command` | `npm run build` | builds into `dist/` |
+| `dist` | `dist` | build output, relative to `working-directory` |
+| `astro-check` (quality) / `check` (deploy) | `true` | run `astro check` / the built-site check |
+| `min-text` | `250` | characters of text an indexable page needs without JavaScript |
+| `cname` | `false` | require `CNAME` in the output, matching the host |
+| `extra-check` | none | a site-specific command run after the shared check |
+| `tools-ref` | `v1` | ref of this repository the checker comes from; keep it equal to the ref you call |
+
+**What the check fails on** (`plugins/calliope-vox/tools/check-site.mjs`, also run locally with
+`npm run check:site`): per page, anything but one `<h1>`, one title and description, a self
+canonical, complete Open Graph and Twitter tags with the share image present, real text without
+JavaScript, valid JSON-LD, and internal links and assets that resolve; for the site, a missing or
+closed `robots.txt`, a sitemap that differs from the indexable pages, no `404.html`, and broken
+`llms.txt` links. The deploy runs the same check, so a broken build never replaces the live copy.
+
+---
+
 ## What is here now
 
 | Where | What |
 |---|---|
 | [`docs/brand-contract.md`](docs/brand-contract.md) | The brand contract: the standard `brand/` folder and the one token schema (DTCG 2025.10), with how audax.earth and the-gathering.earth convert to it |
-| [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | The marketplace. Install in Claude Code with `/plugin install calliope-vox --marketplace Vorski-Imagineering/calliope-vox` |
-| [`plugins/calliope-vox/skills/`](plugins/calliope-vox/skills) | `brand-kit` (make or check a brand kit in the contract shape) and `report-pdf` (branded A4 PDF from Markdown) |
-| [`plugins/calliope-vox/tools/`](plugins/calliope-vox/tools) | `tokens.py` (check, fix and read any brand's tokens) and `make_pdf.py` (Markdown to PDF), Python 3 and Chrome only |
+| [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | The marketplace (plugin `calliope-vox`) |
+| [`plugins/calliope-vox/skills/`](plugins/calliope-vox/skills) | `brand-kit` (make or check a brand kit), `report-pdf` (branded A4 PDF from Markdown), `website-migrate` (move a live site to Astro with parity checks and rollback), `website-seo` (raw HTML, head, JSON-LD, sitemap, robots, llms.txt) |
+| [`plugins/calliope-vox/tools/`](plugins/calliope-vox/tools) | `tokens.py` (check, fix and read any brand's tokens), `make_pdf.py` (Markdown to PDF), `check-site.mjs` (the built-site check), `capture-pages.mjs` and `compare-captures.mjs` (migration parity) |
+| [`.github/workflows/`](.github/workflows) | `astro-quality.yml` and `astro-deploy.yml` (reusable), `starter.yml` (builds the starter through them on every change, and proves the checker fails on broken sites) |
+| [`starter/`](starter) | The Astro starter: static, strict TypeScript, brand from `tokens.json`, shared head, JSON-LD helpers, sitemap, robots, llms.txt, 404, hash-link forwarding |
 | [`examples/audax-earth/`](examples/audax-earth) | audax.earth's brand-kit report rendered by the shared tool, compared with the original |
+
+Proven on audax.earth (December 2026): its CI calls the two reusable workflows.
 
 ---
 

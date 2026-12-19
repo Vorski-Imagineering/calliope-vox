@@ -1,0 +1,22 @@
+# Quality checks on every pull request: astro check, build, and the built site read the way
+# a crawler without JavaScript reads it. All logic lives in calliope-vox; this file only
+# says which site to check. Set `site` to the production origin (same as src/site.config.ts).
+name: Quality
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1
+    with:
+      site: https://example.org
+      # cname: true            # once public/CNAME holds the custom domain

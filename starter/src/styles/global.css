@@ -1,0 +1,86 @@
+/* Site styles. Only brand variables from tokens.css (--c-*, --f-*, --s-*, --space-*,
+   --radius-*, --container-*): no colour values and no font names here, so the brand
+   changes in one file, brand/tokens.json.
+
+   Migration rule: no query strings in CSS @import (`@import 'x.css?v=3'`). Vite leaves
+   such an import unresolved at runtime and every token goes missing. Astro fingerprints
+   the bundle itself, so cache-busting queries are not needed. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--c-ground);
+  color: var(--c-ink-body);
+  font-family: var(--s-body-family);
+  font-size: var(--s-body-size);
+  font-weight: var(--s-body-weight);
+  line-height: var(--s-body-leading);
+}
+img, svg, video { max-width: 100%; height: auto; }
+
+h1, h2, h3 { color: var(--c-ink); margin: 0 0 var(--space-16, 16px); text-wrap: balance; }
+h1 { font: var(--s-h1-weight) min(var(--s-h1-size), 10vw)/var(--s-h1-leading) var(--s-h1-family); letter-spacing: var(--s-h1-tracking); }
+h2 { font: var(--s-h2-weight) min(var(--s-h2-size), 8vw)/var(--s-h2-leading) var(--s-h2-family); letter-spacing: var(--s-h2-tracking); margin-top: var(--space-48, 48px); }
+h3 { font: var(--s-h3-weight) var(--s-h3-size)/var(--s-h3-leading) var(--s-h3-family); letter-spacing: var(--s-h3-tracking); }
+p { margin: 0 0 var(--space-16, 16px); max-width: 68ch; }
+a { color: var(--c-link); text-underline-offset: 0.18em; overflow-wrap: anywhere; }
+a:hover { color: var(--c-ink); }
+small, .small { font-size: var(--s-small-size); line-height: var(--s-small-leading); }
+code { font-family: var(--f-mono); font-size: 0.9em; }
+
+.overline {
+  font: var(--s-overline-weight) var(--s-overline-size)/var(--s-overline-leading) var(--s-overline-family);
+  letter-spacing: var(--s-overline-tracking);
+  text-transform: uppercase;
+  color: var(--c-brand);
+  margin-bottom: var(--space-12, 12px);
+}
+.display {
+  font: var(--s-display-weight) min(var(--s-display-size), 12vw)/var(--s-display-leading) var(--s-display-family);
+  letter-spacing: var(--s-display-tracking);
+}
+.lead { font-size: 1.2em; color: var(--c-ink); }
+
+.container { width: min(100% - 2 * var(--gutter, 24px), var(--container-wide, 1120px)); margin-inline: auto; }
+.narrow { width: min(100% - 2 * var(--gutter, 24px), var(--container-narrow, 720px)); margin-inline: auto; }
+.section { padding-block: var(--space-64, 64px); }
+.section--alt { background: var(--c-ground-alt, var(--c-ground)); }
+.section--deep { background: var(--c-ground-deep); color: var(--c-ink-on-deep, #fff); }
+.section--deep h1, .section--deep h2, .section--deep h3 { color: var(--c-ink-on-deep, #fff); }
+.section--deep a { color: var(--c-brand-on-deep, var(--c-brand)); }
+
+/* Links styled as buttons stay links: <a class="button">. */
+.button {
+  display: inline-block;
+  padding: var(--space-12, 12px) var(--space-24, 24px);
+  border-radius: var(--radius-pill, 999px);
+  font-family: var(--f-ui);
+  font-weight: var(--s-h3-weight);
+  line-height: 1.2;
+  text-decoration: none;
+  background: var(--c-brand);
+  color: var(--c-ground);
+}
+.button:hover { color: var(--c-ground); filter: brightness(1.1); }
+.button--cta { background: var(--c-cta); color: var(--c-cta-ink, #fff); }
+.button--cta:hover { color: var(--c-cta-ink, #fff); }
+
+.site-header { border-bottom: 1px solid var(--c-rule); background: var(--c-ground); }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-24, 24px); min-height: 64px; flex-wrap: wrap; }
+.nav ul, .footer ul { list-style: none; display: flex; gap: var(--space-24, 24px); margin: 0; padding: 0; flex-wrap: wrap; }
+.nav a { text-decoration: none; color: var(--c-ink-body); font-family: var(--f-ui); }
+.nav a[aria-current='page'] { color: var(--c-brand); }
+.brand { display: inline-flex; align-items: center; gap: var(--space-8, 8px); font-weight: var(--s-h3-weight); color: var(--c-ink) !important; }
+.site-footer { border-top: 1px solid var(--c-rule); color: var(--c-ink-muted); font-size: var(--s-small-size); }
+.footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-24, 24px); padding-block: var(--space-32, 32px); flex-wrap: wrap; }
+.footer p { margin: 0; }
+.footer a { color: var(--c-ink-muted); }
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: var(--space-16, 16px); top: var(--space-16, 16px); background: var(--c-surface, #fff); padding: var(--space-8, 8px); z-index: 10; }
+
+/* Reveal effects only when scripts run (Base sets .js on <html> before paint). */
+.js .reveal { opacity: 0; transform: translateY(8px); transition: opacity 0.5s, transform 0.5s; }
+.js .reveal.is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }

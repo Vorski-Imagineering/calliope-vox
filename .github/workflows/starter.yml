@@ -1,0 +1,56 @@
+# Self-test: the starter must pass the shared quality workflow, and the shared site checker
+# must fail on a broken site. Runs the workflow and checker from this very commit.
+name: Starter
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  starter:
+    uses: ./.github/workflows/astro-quality.yml
+    with:
+      site: https://example.org
+      working-directory: starter
+      min-text: 500
+      tools-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  checker-catches-faults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: starter/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: starter
+      - name: Break the build output in known ways; the checker must fail on each
+        run: |
+          set -u
+          check() { node plugins/calliope-vox/tools/check-site.mjs --dist "$1" --site https://example.org > "$1.log" 2>&1; }
+          fails=0
+          for fault in h1 canonical link sitemap robots; do
+            rm -rf bad && cp -r starter/dist bad
+            case $fault in
+              h1)        sed -i 's#<h1#<h1>x</h1><h1#' bad/index.html ;;
+              canonical) sed -i 's#example.org/about/"#example.org/about"#' bad/about/index.html ;;
+              link)      sed -i 's#href="/about/"#href="/missing/"#' bad/index.html ;;
+              sitemap)   mkdir bad/extra && cp bad/about/index.html bad/extra/ && sed -i 's#/about/"#/extra/"#g' bad/extra/index.html ;;
+              robots)    printf 'User-agent: *\nDisallow: /\n' > bad/robots.txt ;;
+            esac
+            if check bad; then echo "::error::checker passed a site with a broken $fault"; fails=1; else echo "ok: $fault caught"; fi
+          done
+          check starter/dist || { cat starter/dist.log; exit 1; }
+          exit $fails

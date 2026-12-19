@@ -1,0 +1,18 @@
+---
+/* Optional: forward old hash-routed links (/#key, /#key/section) to real pages before
+   anything paints. Put it first in the home page's head (Base does this when
+   site.hashForward has entries). Only listed keys move, so in-page anchors stay put.
+     { camp: '/camp/' }   /#camp -> /camp/   /#camp/dates -> /camp/#dates
+   The 404 page sends /missing/#camp home, where this takes over. */
+interface Props { map: Record<string, string> }
+const { map } = Astro.props;
+---
+{Object.keys(map).length > 0 && (
+  <script is:inline define:vars={{ map }}>
+    (function () {
+      var raw = location.hash.slice(1), i = raw.indexOf('/');
+      var key = i < 0 ? raw : raw.slice(0, i), section = i < 0 ? '' : raw.slice(i + 1);
+      if (Object.prototype.hasOwnProperty.call(map, key)) location.replace(map[key] + (section ? '#' + section : ''));
+    })();
+  </script>
+)}

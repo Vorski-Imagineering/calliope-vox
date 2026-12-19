@@ -6,6 +6,12 @@
     python make_pdf.py report.md -o out.pdf
     python make_pdf.py report.md --html                # also keep report.html, to preview in a browser
     python make_pdf.py report.md --tokens t.json --base path/to/brand   # resolve the token file's paths from another folder
+    python make_pdf.py --lint-css brand/report.css          # check a brand's layout-only stylesheet
+
+One source: every colour, font, logo and art piece comes from the brand's tokens.json. A brand
+may add an optional report.css beside its tokens.json for layout devices the token format cannot
+express (a hexagon cut, a column rule). It is checked before every render and refused if it holds
+a colour value, a font name, an @font-face, an @import or an image url(): those belong in tokens.json.
 
 Needs only Python 3 and Google Chrome (headless). The look is report.css (beside this file);
 every colour, font and image comes from the brand's tokens.json (see docs/brand-contract.md),
@@ -22,6 +28,7 @@ sys.path.insert(0, str(HERE))
 from tokens import Brand, find_tokens  # noqa: E402
 
 CSS = HERE / "report.css"
+BRAND_CSS = None  # a brand's optional layout-only report.css, beside its tokens.json
 CHROME_CANDIDATES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
@@ -364,6 +371,7 @@ def build_html(md_path):
 {page_rules(running)}
 </style>
 <link rel="stylesheet" href="{CSS.as_uri()}">
+{f'<link rel="stylesheet" href="{BRAND_CSS.as_uri()}">' if BRAND_CSS else ""}
 </head>
 <body>
 {cover}
@@ -373,6 +381,68 @@ def build_html(md_path):
 </body>
 </html>
 """
+
+
+# ---------------------------------------------------------------- brand report.css: layout only
+NAMED_COLOURS = set("""aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
+blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan
+darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
+darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey
+darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite
+forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink
+indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral
+lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen
+lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta
+maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue
+mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite
+navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise
+palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown
+royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray
+slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke
+yellow yellowgreen""".split())
+COLOUR_FN = re.compile(r"\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\s*\(", re.I)
+HEX_COLOUR = re.compile(r"#[0-9a-f]{3,8}\b", re.I)
+FAMILY_OK = re.compile(r"^(var\(--[\w-]+(\s*,\s*var\(--[\w-]+\))*\)|inherit|initial|unset|revert)$", re.I)
+
+
+def lint_brand_css(text):
+    """Problems that make a brand's report.css more than layout. Empty list means it is fine."""
+    problems = []
+    css = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    if re.search(r"@font-face", css, re.I):
+        problems.append("@font-face: fonts come from tokens.json (brand.fonts.stylesheet)")
+    if re.search(r"@import", css, re.I):
+        problems.append("@import: a brand report.css cannot pull in other stylesheets")
+    for m in re.finditer(r"([\w-]+)\s*:\s*([^;{}]+)", css):
+        prop, val = m.group(1).lower(), m.group(2).strip()
+        line = css[:m.start()].count("\n") + 1
+        where = f"line {line}: {prop}: {val}"
+        if re.match(r"(-webkit-)?mask", prop):
+            continue  # masks use colour only as alpha (#000 to transparent), not as a brand colour
+        if HEX_COLOUR.search(val) or COLOUR_FN.search(val):
+            problems.append(f"{where} - colour value; use a role variable such as var(--c-brand)")
+            continue
+        words = set(re.findall(r"[a-z]+", re.sub(r"var\([^)]*\)", "", val.lower())))
+        named = words & NAMED_COLOURS
+        if named and prop not in ("content", "grid-template-areas", "grid-area", "counter-reset", "counter-increment"):
+            problems.append(f"{where} - colour name {', '.join(sorted(named))}; use a role variable")
+            continue
+        if prop == "font-family" and not FAMILY_OK.match(val):
+            problems.append(f"{where} - font name; use var(--f-display|body|mono|ui)")
+        elif prop == "font" and (re.search(r"[\"']", val) or not re.search(r"var\(--", val)):
+            problems.append(f"{where} - font shorthand must take its family from var(--f-*)")
+        elif re.search(r"url\(\s*['\"]?(?!#)", val, re.I):
+            problems.append(f"{where} - image url(); art and logos come from tokens.json")
+    return problems
+
+
+def load_brand_css(path):
+    global BRAND_CSS
+    problems = lint_brand_css(path.read_text(encoding="utf-8"))
+    if problems:
+        sys.exit(f"{path} may hold only layout devices, never colour values or font names "
+                 f"(tokens.json is the one source):\n  " + "\n  ".join(problems[:20]))
+    BRAND_CSS = path
 
 
 def find_chrome():
@@ -385,18 +455,32 @@ def find_chrome():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("markdown", type=Path)
+    ap.add_argument("markdown", type=Path, nargs="?")
     ap.add_argument("-o", "--out", type=Path)
     ap.add_argument("--tokens", type=Path, help="the brand's tokens.json (default: brand/tokens.json found above the report)")
     ap.add_argument("--base", type=Path, help="resolve the token file's relative paths from this folder instead of its own")
     ap.add_argument("--html", action="store_true", help="also keep the HTML beside the PDF")
+    ap.add_argument("--css", type=Path, help="the brand's layout-only report.css (default: report.css beside tokens.json, if any)")
+    ap.add_argument("--lint-css", type=Path, metavar="CSS", help="only check a brand report.css and exit")
     a = ap.parse_args()
+
+    if a.lint_css:
+        problems = lint_brand_css(a.lint_css.read_text(encoding="utf-8"))
+        for p in problems:
+            print("ERROR", p)
+        print(f"{a.lint_css}: {'OK, layout only' if not problems else f'{len(problems)} problems'}")
+        sys.exit(1 if problems else 0)
+    if not a.markdown:
+        ap.error("the markdown file is required")
 
     md = a.markdown.resolve()
     tokens = a.tokens or find_tokens(md.parent) or find_tokens(Path.cwd())
     if not tokens:
         sys.exit("No brand/tokens.json found above the report. Pass --tokens path/to/tokens.json.")
     load_brand(tokens.resolve(), a.base.resolve() if a.base else None)
+    brand_css = a.css or (tokens.resolve().parent / "report.css")
+    if a.css or brand_css.is_file():
+        load_brand_css(brand_css.resolve())
     out = (a.out or md.with_suffix(".pdf")).resolve()
     page = build_html(md)
 

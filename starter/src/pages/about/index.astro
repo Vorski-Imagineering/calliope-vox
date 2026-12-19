@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import { href } from '../../lib/routes';
+---
+<Base page="about">
+  <section class="section">
+    <div class="narrow">
+      <p class="overline">About</p>
+      <h1>What the starter gives a new site</h1>
+      <p class="lead">Static HTML at a real address for every page, a shared head, and a brand in one file.</p>
+      <h2>Readable without JavaScript</h2>
+      <p>
+        Pages are Astro components rendered at build time. Scripts are added only for effects
+        that need them, and content never waits for a script to appear. Navigation is made of
+        real links, so it can be crawled, opened in a new tab and used with scripts switched off.
+      </p>
+      <h2>One head for every page</h2>
+      <p>
+        Title, description, canonical address, Open Graph and Twitter tags, a 1200×630 share
+        card and JSON-LD all come from the page registry and the site configuration. Pages never
+        write these tags by hand, so they cannot drift.
+      </p>
+      <h2>Checked on every pull request</h2>
+      <p>
+        The shared workflows build the site once and read the output the way a crawler does:
+        one heading per page, a self canonical, the share card present, every internal link
+        resolving, the sitemap equal to the pages. <a href={href('home')}>Back to the start</a>.
+      </p>
+    </div>
+  </section>
+</Base>
