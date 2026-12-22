@@ -1,6 +1,6 @@
 ---
 name: website-seo
-description: Use when checking or fixing how a website reads to search engines, AI crawlers and agents that do not run JavaScript - raw HTML content, head tags (title, description, canonical, Open Graph, Twitter), JSON-LD (Organization, WebSite, Event, Article), sitemap, robots.txt policy for search and AI crawlers, llms.txt, 404 status. Runs the calliope-vox built-site check on a build or audits a live site with curl. Works on any static site; the Astro starter implements every rule.
+description: Use when checking or fixing how a website reads to search engines, AI crawlers and agents that do not run JavaScript - raw HTML content, head tags (title, description, canonical, Open Graph, Twitter), JSON-LD (Organization, WebSite, Event, Article, Person), sitemap with lastmod, RSS feed for blogs, robots.txt policy for search and AI crawlers, llms.txt, 404 status. Runs the calliope-vox built-site check on a build or audits a live site with curl. Works on any static site; the Astro starter implements every rule.
 ---
 
 # website-seo: a site every reader can read
@@ -46,7 +46,18 @@ It reads `dist/` as files, without a browser, and fails on:
 | JSON-LD parses, has `@context` and `@type` | |
 | every root-relative link, script, image and `srcset` resolves to a file | |
 
-Warnings: share card not declared 1200 wide, no `og:image:alt`. A page with
+Warnings (never fail the check; fix them when the page deserves it):
+
+| Warning | Why |
+|---|---|
+| meta description under ~70 or over ~160 characters | too short to describe the page; cut off in results |
+| title under ~20 characters | says little in search results |
+| no `<lastmod>` in the sitemap, or one date on every URL | honest page dates help crawlers choose what to refetch; a single date is a build date or a shallow clone |
+| two or more posts but no RSS/Atom feed, or a feed no page links | readers and agents follow blogs through feeds |
+| a team page with no `Person` JSON-LD | suggestion only; see section 4 |
+| share card not declared 1200 wide, no `og:image:alt` | sharing quality |
+
+`llms.txt` and `llms-full.txt` are never a rule: the checker does not require either. A page with
 `<meta name="robots" content="noindex">` or a meta refresh is a forwarder: only its links are checked.
 In the starter: `npm run build && npm run check:site`.
 
@@ -67,7 +78,8 @@ Search Console URL Inspection show what Googlebot renders.
 ## 3. The head (what `Head.astro` writes; write the same by hand elsewhere)
 
 - `<title>`: the page's own subject first, the site name last; unique per page.
-- Meta description: one or two sentences, 50–160 characters, true to the page.
+- Meta description: one or two sentences, 70–160 characters, true to the page.
+- Feed: a blog or journal gets `<link rel="alternate" type="application/rss+xml" href="/feed.xml">` in every page's head (the starter does it when a collection exists).
 - Canonical: absolute, self, the form the site serves (slashed directories). Forwarders point at
   their target and carry `noindex`.
 - Open Graph: `og:type` (`website`, `article` for posts), `og:site_name`, `og:title`,
@@ -80,7 +92,11 @@ Search Console URL Inspection show what Googlebot renders.
 ## 4. JSON-LD
 
 From `src/lib/structured-data.ts` in the starter: `organization()` and `website()` on the home page
-only; `event()` on a page about one event; `article()` on posts and reports. Rules:
+only; `event()` on a page about one event; `article()` on posts and reports; `person()` (or the
+`<Person>` component) on a team or about page, one per person the page names, each with
+`worksFor` pointing at the Organization's `@id` so the graph is connected. Person markup is
+optional and off by default: add it only for people the page shows, with the role and profile
+links the page states. Rules:
 
 - **Only facts the page states.** Dates, venue, organiser, price: from the page or the site config,
   never from elsewhere. Leave out what is undecided (audax.earth's camp offer has no price because
@@ -94,6 +110,11 @@ only; `event()` on a page about one event; `article()` on posts and reports. Rul
 
 - Sitemap: every indexable page, nothing else, absolute URLs on the production origin. Astro:
   `@astrojs/sitemap` (it leaves out `redirects` pages; filter other non-canonical pages).
+- `<lastmod>` per URL, **only when true**: the page's frontmatter date (`updated`, else `date`), else the
+  date of the last git commit that touched the page's source. The starter does this in
+  `scripts/lastmod.mjs`. Needs full git history (`fetch-depth: 0` in CI; the shared workflows set it):
+  a shallow clone dates every file with one commit. No date is better than a wrong one. Google
+  uses `lastmod` only when it proves accurate; it ignores `priority` and `changefreq`.
 - `robots.txt` at the origin root (it governs only that protocol, host and port), with a fully
   qualified `Sitemap:` line.
 - **Policy: allow all by default** (decided for the calliope-vox sites: open by design, including
@@ -110,14 +131,27 @@ only; `event()` on a page about one event; `article()` on posts and reports. Rul
   starter, plus a password or private host if it matters.
 - Do not block by IP; verify bots by their published IP lists if you must.
 
-## 6. llms.txt (optional)
+## 6. Feed (blogs)
+
+A site with a blog or journal publishes an RSS feed at `/feed.xml` (Astro: the official
+`@astrojs/rss`, RSS 2.0) and links it from every head. The starter turns it on when
+`src/content/blog` or `src/content/journal` has posts and leaves it off otherwise
+(`site.feed.enabled`: `'auto'`, `true`, `false`). Items carry title, description, date and the
+absolute post URL; a draft never appears. The checker warns about a blog with no feed.
+
+## 7. llms.txt and llms-full.txt (optional)
 
 A Markdown map of the site at `/llms.txt` (llmstxt.org): `# Name`, a `> summary`, then `## Group`
 sections of `- [Title](absolute URL): description`. Generate it from the route registry so it
 never drifts (the starter does); fail the build if a page is missing from it, if you list groups by
 hand. Do not expect traffic from it. No per-page Markdown copies.
 
-## 7. 404 and status codes
+`/llms-full.txt` (the posts' full text in one file) is an **off-by-default switch** in the starter
+(`llmsFull: true` in `site.config.ts`). Google ignores llms.txt-style files and the Ahrefs study above
+found almost no reads, so it is a courtesy to agents that ask, never a requirement: the checker has no
+rule about either file. Turn it on only when someone has a use for it.
+
+## 8. 404 and status codes
 
 A branded `404.html`. GitHub Pages serves it **with status 404** for unknown paths (confirmed live
 on audax.earth); check yours with curl. A soft 404 (200 with "not found") is a defect.

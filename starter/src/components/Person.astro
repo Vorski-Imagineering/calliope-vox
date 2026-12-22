@@ -1,0 +1,15 @@
+---
+/* Person JSON-LD for a team or about page. Optional: nothing in the starter uses it.
+   Put one per person the page names, anywhere in the page body:
+
+     <Person name="Ada Lovelace" jobTitle="Founder" url="/team/#ada" sameAs={['https://github.com/ada']} />
+
+   It writes a single <script type="application/ld+json"> with a schema.org Person whose
+   worksFor points at the site's Organization (the @id the home page declares), so the
+   person and the organisation are one connected graph. Facts must be on the page: name,
+   role and links the page itself shows. Leave the component out for pages about no one. */
+import { person, type PersonInput } from '../lib/structured-data';
+type Props = PersonInput;
+const ld = JSON.stringify(person(Astro.props)).replace(/</g, '\\u003c');
+---
+<script type="application/ld+json" set:html={ld} />

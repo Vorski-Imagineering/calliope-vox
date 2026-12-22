@@ -14,7 +14,7 @@
 #   permissions: { contents: read }
 #   jobs:
 #     quality:
-#       uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1
+#       uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1.1
 #       with:
 #         site: https://example.org
 name: astro-quality
@@ -61,7 +61,7 @@ on:
       tools-ref:
         description: Ref of Vorski-Imagineering/calliope-vox to take check-site.mjs from; keep it equal to the ref you call this workflow at
         type: string
-        default: v1
+        default: v1.1
 
 permissions:
   contents: read
@@ -78,6 +78,8 @@ jobs:
       ASTRO_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: the sitemap's <lastmod> comes from each page's last commit
 
       - uses: actions/setup-node@v4
         with:

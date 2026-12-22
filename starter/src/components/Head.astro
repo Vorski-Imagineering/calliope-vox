@@ -1,6 +1,6 @@
 ---
 /* The shared head: title, description, self canonical, Open Graph and Twitter tags with a
-   1200×630 card, JSON-LD, favicon, sitemap link. Everything a crawler or agent reads
+   1200×630 card, JSON-LD, favicon, sitemap link, RSS feed link when the site has one. Everything a crawler or agent reads
    without running JavaScript. Used by layouts/Base.astro; a page never writes these tags. */
 import { site } from '../site.config';
 
@@ -16,8 +16,10 @@ interface Props {
   type?: 'website' | 'article';
   noindex?: boolean;
   jsonLd?: Record<string, unknown>[];
+  /** Link the RSS feed (rel="alternate"). Base sets it when the site has a feed. */
+  feed?: boolean;
 }
-const { title, description, path, noindex = false, type = 'website', jsonLd = [] } = Astro.props;
+const { title, description, path, noindex = false, type = 'website', jsonLd = [], feed = false } = Astro.props;
 const origin = (Astro.site?.href ?? site.url + '/').replace(/\/+$/, '');
 const canonical = path ? new URL(path, origin + '/').href : undefined;
 const image = new URL(Astro.props.image ?? site.defaultImage, origin + '/').href;
@@ -53,3 +55,4 @@ const ld = (d: unknown) => JSON.stringify(d).replace(/</g, '\\u003c');
 
 <link rel="icon" href={site.favicon} type="image/svg+xml">
 <link rel="sitemap" href="/sitemap-index.xml">
+{feed && <link rel="alternate" type="application/rss+xml" title={`${site.name} (RSS)`} href="/feed.xml">}

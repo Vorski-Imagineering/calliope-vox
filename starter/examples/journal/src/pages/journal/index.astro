@@ -1,0 +1,29 @@
+---
+/* The journal's index: posts newest first. Add a registry entry for it in lib/routes.ts
+   if you want it in the nav (then use <Base page="journal"> instead of title/path). */
+import Base from '../../layouts/Base.astro';
+import { posts } from '../../lib/collections';
+const list = await posts('journal');
+---
+<Base
+  title="Journal - Calliope Starter: notes on readable sites"
+  description="Notes from the Calliope Starter on readable, honest websites: complete HTML at every address, dates that tell the truth."
+  path="/journal/"
+>
+  <section class="section">
+    <div class="narrow">
+      <p class="overline">Journal</p>
+      <h1>Notes on readable sites</h1>
+      <p class="lead">Short posts on how this site is made. Follow them with the <a href="/feed.xml">RSS feed</a>.</p>
+      <ul>
+        {list.map((p) => (
+          <li>
+            <a href={p.url}>{p.title}</a>
+            <time datetime={p.date.toISOString().slice(0, 10)}> · {p.date.toISOString().slice(0, 10)}</time>
+            <br />{p.description}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>

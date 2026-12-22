@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   quality:
-    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1
+    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1.1
     with:
       site: https://example.org
       # cname: true            # once public/CNAME holds the custom domain

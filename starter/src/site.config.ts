@@ -28,6 +28,20 @@ export const site = {
   /** Old hash-routed links to forward on the home page, e.g. { camp: '/camp/' } sends
       /#camp to /camp/ and /#camp/dates to /camp/#dates. Empty for a new site. */
   hashForward: {} as Record<string, string>,
+  /** RSS feed at /feed.xml (@astrojs/rss). 'auto' turns it on when the site has a blog or
+      journal collection (src/content/blog or src/content/journal with posts) and leaves it
+      off otherwise; true forces it on (the build fails if no collection is found); false
+      turns it off. `collection` names a collection that lives elsewhere; `base` is the URL
+      folder its posts are served under (default `/<collection>/`). */
+  feed: {
+    enabled: 'auto' as 'auto' | boolean,
+    collection: undefined as string | undefined,
+    base: undefined as string | undefined,
+  },
+  /** /llms-full.txt: the full text of the content collections in one Markdown file, for
+      agents that want it. OFF by default: Google ignores llms.txt-style files and almost no
+      crawler reads them, so this is a courtesy, never a requirement. */
+  llmsFull: false as boolean,
 } as const;
 
 export type Site = typeof site;

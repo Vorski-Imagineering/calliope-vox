@@ -106,7 +106,7 @@ builds, checks and publishes it lives here, and reaches it four ways:
 | What | How the site gets it | How updates reach it |
 |---|---|---|
 | **Skills** (`website-migrate`, `website-seo`, `brand-kit`, `report-pdf`) | `/plugin marketplace add Vorski-Imagineering/calliope-vox`, then `/plugin install calliope-vox@calliope-vox`, once per machine | plugin update; nothing changes in the site |
-| **Workflows** (build, check, deploy) | two callers in `.github/workflows/` (below) | move the `@v1` tag; a site pinned to a commit takes updates when it chooses |
+| **Workflows** (build, check, deploy) | two callers in `.github/workflows/` (below) | change the tag in the caller (`@v1` to `@v1.1`); a site pinned to a commit takes updates when it chooses; see [`CHANGELOG.md`](CHANGELOG.md) |
 | **Starter** | `npm create astro@latest -- --template Vorski-Imagineering/calliope-vox/starter my-site` | none: a copy, which is why shared code moves into a package after the third site |
 | **Brand** | the site's own `brand/tokens.json`, in the [brand contract](docs/brand-contract.md) shape | the brand's own repository |
 
@@ -134,7 +134,7 @@ on: { pull_request: {}, workflow_dispatch: {} }
 permissions: { contents: read }
 jobs:
   quality:
-    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1
+    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-quality.yml@v1.1
     with:
       site: https://example.org
 ```
@@ -146,7 +146,7 @@ permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   deploy:
-    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-deploy.yml@v1
+    uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-deploy.yml@v1.1
     with:
       site: https://example.org
 ```
@@ -162,14 +162,17 @@ jobs:
 | `min-text` | `250` | characters of text an indexable page needs without JavaScript |
 | `cname` | `false` | require `CNAME` in the output, matching the host |
 | `extra-check` | none | a site-specific command run after the shared check |
-| `tools-ref` | `v1` | ref of this repository the checker comes from; keep it equal to the ref you call |
+| `tools-ref` | `v1.1` | ref of this repository the checker comes from; keep it equal to the ref you call |
 
 **What the check fails on** (`plugins/calliope-vox/tools/check-site.mjs`, also run locally with
 `npm run check:site`): per page, anything but one `<h1>`, one title and description, a self
 canonical, complete Open Graph and Twitter tags with the share image present, real text without
 JavaScript, valid JSON-LD, and internal links and assets that resolve; for the site, a missing or
 closed `robots.txt`, a sitemap that differs from the indexable pages, no `404.html`, and broken
-`llms.txt` links. The deploy runs the same check, so a broken build never replaces the live copy.
+`llms.txt` links. It also prints **warnings**, which never fail it: a meta description under about 70 or over
+160 characters, a title under about 20, no `<lastmod>` in the sitemap, a blog with no feed, a team page
+with no Person markup (a suggestion). `llms.txt` and `llms-full.txt` are never a rule. The deploy runs
+the same check, so a broken build never replaces the live copy.
 
 ---
 
@@ -182,7 +185,9 @@ closed `robots.txt`, a sitemap that differs from the indexable pages, no `404.ht
 | [`plugins/calliope-vox/skills/`](plugins/calliope-vox/skills) | `brand-kit` (make or check a brand kit), `report-pdf` (branded A4 PDF from Markdown), `website-migrate` (move a live site to Astro with parity checks and rollback), `website-seo` (raw HTML, head, JSON-LD, sitemap, robots, llms.txt) |
 | [`plugins/calliope-vox/tools/`](plugins/calliope-vox/tools) | `tokens.py` (check, fix and read any brand's tokens), `make_pdf.py` (Markdown to PDF), `check-site.mjs` (the built-site check), `capture-pages.mjs` and `compare-captures.mjs` (migration parity) |
 | [`.github/workflows/`](.github/workflows) | `astro-quality.yml` and `astro-deploy.yml` (reusable), `starter.yml` (builds the starter through them on every change, and proves the checker fails on broken sites) |
-| [`starter/`](starter) | The Astro starter: static, strict TypeScript, brand from `tokens.json`, shared head, JSON-LD helpers, sitemap, robots, llms.txt, 404, hash-link forwarding |
+| [`starter/`](starter) | The Astro starter: static, strict TypeScript, brand from `tokens.json`, shared head, JSON-LD helpers (incl. optional Person), sitemap with lastmod, RSS feed (automatic for a blog), robots, llms.txt (llms-full.txt optional), 404, hash-link forwarding; `examples/` for a journal and a team page |
+| [`tests/`](tests) | `starter-features.sh`: builds the starter with and without the optional pieces and proves the feed, lastmod, Person markup and every checker warning |
+| [`CHANGELOG.md`](CHANGELOG.md) | What each release changed, and how a site moves to it |
 | [`examples/audax-earth/`](examples/audax-earth) | audax.earth's brand-kit report rendered by the shared tool, compared with the original |
 
 Proven on audax.earth (December 2026): its CI calls the two reusable workflows.

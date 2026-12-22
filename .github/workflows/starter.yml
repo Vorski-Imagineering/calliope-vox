@@ -54,3 +54,19 @@ jobs:
           done
           check starter/dist || { cat starter/dist.log; exit 1; }
           exit $fails
+
+  features:
+    # Feed, lastmod, Person markup, llms-full.txt and every checker warning, proven on real builds
+    # (tests/starter-features.sh).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: starter/package-lock.json
+      - run: npm ci
+        working-directory: starter
+      - run: bash tests/starter-features.sh

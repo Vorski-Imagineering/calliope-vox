@@ -4,8 +4,9 @@
    src/pages/index.astro). `href('about')` is checked at build time.
 
    Fields:
-     title        the full <title> (and og:title); write it for search results
-     description  one or two sentences (and og:description), 50–160 characters
+     title        the full <title> (and og:title), at least 20 characters; write it for
+                  search results
+     description  one or two sentences (and og:description), 70–160 characters
      nav          short label for the top nav; omit to leave the page out of the nav
      footer       label in the footer; defaults to `nav`
      group        heading the page sits under in llms.txt; omit to leave it out of llms.txt
