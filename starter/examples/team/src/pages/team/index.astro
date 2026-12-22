@@ -1,0 +1,26 @@
+---
+/* A team page with Person markup. The names, roles and links below are examples: replace
+   them with the people this page actually shows. <Person> writes JSON-LD only; the visible
+   text is yours, and the two must agree. */
+import Base from '../../layouts/Base.astro';
+import Person from '../../components/Person.astro';
+---
+<Base
+  title="Team - Calliope Starter: the people behind the site"
+  description="The people who make and run Calliope Starter, with their roles and where to find them, for readers and for machines."
+  path="/team/"
+>
+  <section class="section">
+    <div class="narrow">
+      <p class="overline">Team</p>
+      <h1>The people behind the site</h1>
+      <p class="lead">Two example people, each marked up as a schema.org Person who works for the site's Organization.</p>
+      <h2 id="ada">Ada Example</h2>
+      <p>Founder. Writes the journal and keeps the brand. Find Ada on <a href="https://github.com/ada-example">GitHub</a>.</p>
+      <Person name="Ada Example" jobTitle="Founder" url="/team/#ada" sameAs={['https://github.com/ada-example']} id="ada" />
+      <h2 id="grace">Grace Example</h2>
+      <p>Engineer. Builds and checks the site, and answers the questions about how it works.</p>
+      <Person name="Grace Example" jobTitle="Engineer" url="/team/#grace" id="grace" />
+    </div>
+  </section>
+</Base>

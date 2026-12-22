@@ -126,6 +126,19 @@ Rules that held across all 16 pages:
 - `src/lib/routes.ts`: the old route table, typed (`satisfies Record<string, Route>`), with
   `href(key)`. Nav, footer, head, sitemap and `llms.txt` derive from it.
 - Head, JSON-LD, sitemap, robots, `llms.txt`, 404: as the starter does; rules in **website-seo**.
+- **Sitemap dates.** Copy `scripts/lastmod.mjs` and the `serialize` hook from `astro.config.mjs` so every
+  page gets a true `<lastmod>`. Port old blog posts as Markdown with a `date` (and `updated`) in their
+  frontmatter: that is both the sitemap date and the feed date. A migrated page's git date starts at
+  the migration commit, so for old pages that have a known date, put it in the frontmatter or the
+  `overrides` argument of `makeLastmod`; never let the migration date stand for an old page.
+- **Blog or journal?** Move the posts into `src/content/journal` (or `blog`) as in `starter/examples/journal`:
+  the RSS feed at `/feed.xml` and its `rel="alternate"` link then appear on their own. Keep the old feed's
+  address if it had one (readers subscribed to it): add it to `redirects`, or build the feed there.
+- **Team or about page?** Optional: add `<Person>` JSON-LD for each person the page names
+  (`starter/examples/team`). Only people and facts the page shows.
+- **`llms-full.txt`** stays off unless someone asks for it (`llmsFull` in `site.config.ts`).
+- Expect the checker's **warnings** (short or long descriptions and titles, no lastmod, no feed, no
+  Person markup): they do not fail CI. Fix the cheap ones in the migration; list the rest.
 - Fix facts the old head got wrong while you are there (audax.earth's camp said "six days"; the
   page said four).
 
@@ -168,6 +181,7 @@ worse than the baseline; explain any exception. Write the table into `docs/plans
 
 Callers from `starter/.github/workflows/`: `quality.yml` on pull requests and `deploy.yml` on
 push to `main`, both calling the calliope-vox reusable workflows with `site:` (and `cname: true`).
+Use the current tag (`@v1.1`); the workflows check out the full git history, which `<lastmod>` needs.
 Site-specific checks (an exact route list, no source images shipped) go in `extra-check`.
 
 **Hold the deploy until the switch.** Add `if: vars.PAGES_FROM_ACTIONS == 'true'` to the deploy

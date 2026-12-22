@@ -16,7 +16,7 @@
 #   concurrency: { group: pages, cancel-in-progress: false }
 #   jobs:
 #     deploy:
-#       uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-deploy.yml@v1
+#       uses: Vorski-Imagineering/calliope-vox/.github/workflows/astro-deploy.yml@v1.1
 #       with:
 #         site: https://example.org
 name: astro-deploy
@@ -63,7 +63,7 @@ on:
       tools-ref:
         description: Ref of Vorski-Imagineering/calliope-vox to take check-site.mjs from; keep it equal to the ref you call this workflow at
         type: string
-        default: v1
+        default: v1.1
     outputs:
       page_url:
         description: The URL GitHub Pages reports for the deployment
@@ -83,6 +83,8 @@ jobs:
       ASTRO_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: the sitemap's <lastmod> comes from each page's last commit
 
       - uses: actions/setup-node@v4
         with:

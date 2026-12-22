@@ -14,10 +14,20 @@ and agents that do not run JavaScript. Part of [calliope-vox](https://github.com
 - **One head.** `src/components/Head.astro`: title, description, self canonical, Open Graph and
   Twitter tags with a 1200×630 card, JSON-LD. Pages never write head tags.
 - **JSON-LD helpers** in `src/lib/structured-data.ts`: `organization()`, `website()` (on the home
-  page by default), `event()`, `article()`.
+  page by default), `event()`, `article()`, `person()`. `<Person>` (`src/components/Person.astro`)
+  writes a team member's JSON-LD, tied to the Organization; optional, not used by default.
 - **Routes** in `src/lib/routes.ts`: one entry per page; nav, footer, head and `llms.txt` derive
   from it, and `href('about')` is type-checked.
-- `sitemap-index.xml` (`@astrojs/sitemap`), `robots.txt` (allow all by default, from
+- `sitemap-index.xml` (`@astrojs/sitemap`) with a `<lastmod>` on every page that has a date: from
+  the page's frontmatter (`updated`, else `date`), else the last git commit that touched its source
+  file (`scripts/lastmod.mjs`, wired in `astro.config.mjs`). A page with no date gets none.
+- **RSS feed** at `/feed.xml` (`@astrojs/rss`, RSS 2.0), **on automatically** when the site has a
+  blog or journal collection (`src/content/blog` or `src/content/journal` with posts), off
+  otherwise. When on, every page's head links it (`rel="alternate"`). Switch it with
+  `site.feed.enabled` in `site.config.ts` (`'auto'`, `true`, `false`).
+- **`/llms-full.txt`**, the posts' full text in one Markdown file: **off** unless `llmsFull: true`
+  in `site.config.ts`. A courtesy for agents that ask; search engines do not use it.
+- `robots.txt` (allow all by default, from
   `site.config.ts`), optional `llms.txt` (delete `src/pages/llms.txt.ts` to drop it), branded
   `404.html`, `.nojekyll`.
 - **Moved pages**: `redirects` in `astro.config.mjs` (noindex meta-refresh pages, kept out of the
@@ -45,9 +55,15 @@ Then:
    `public/fonts/` and link their stylesheet in `Base.astro`'s head slot.
 3. `src/lib/routes.ts` and `src/pages/`: one entry and one file per page.
 4. `public/og/default.png`: a 1200×630 share card for the brand.
-5. `.github/workflows/*.yml`: set `site:` to the production origin. For a custom domain, add
+5. `.github/workflows/*.yml` (they call the shared workflows at `@v1.1`): set `site:` to the production origin. For a custom domain, add
    `public/CNAME` and `cname: true`.
 6. GitHub: Settings > Pages > Source: GitHub Actions.
+
+## Optional pieces: `examples/`
+
+`examples/journal/` (a journal collection with posts, which turns the feed on) and
+`examples/team/` (a team page with `<Person>` markup) mirror `src/`: copy one over `src/` to use it.
+See [`examples/README.md`](examples/README.md). Repository CI builds both (`tests/starter-features.sh`).
 
 ## Commands
 

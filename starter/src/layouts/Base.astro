@@ -1,7 +1,8 @@
 ---
 /* Every page's document. Pages pass `page` (a key in routes.ts) and get title,
    description, canonical, share card and language from the registry. Pages outside the
-   registry (404, one-off pages) pass `title`, `description` and `noindex` instead.
+   registry (404, one-off pages) pass `title`, `description` and `noindex` instead; pages
+   generated from a collection also pass `path` (their own address).
 
    No-JS rule: content is visible without JavaScript. A script may add effects; to hide
    something until a script reveals it, style it under `.js` (set on <html> before paint),
@@ -15,9 +16,12 @@ import Footer from '../components/Footer.astro';
 import { site } from '../site.config';
 import { route, href, HOME, type RouteKey, type Route } from '../lib/routes';
 import { organization, website } from '../lib/structured-data';
+import { hasFeed } from '../lib/collections';
 
 interface Props {
   page?: RouteKey;
+  /** Path of a page that is not in the registry (a post from a collection): /journal/x/. */
+  path?: string;
   title?: string;
   description?: string;
   noindex?: boolean;
@@ -28,6 +32,7 @@ interface Props {
   chrome?: boolean;
 }
 const { page, noindex = false, type, chrome = true } = Astro.props;
+const path = Astro.props.path ?? (page ? href(page) : undefined);
 const r: Partial<Route> = page ? route(page) : {};
 const title = Astro.props.title ?? r.title ?? site.name;
 const description = Astro.props.description ?? r.description ?? site.description;
@@ -42,7 +47,8 @@ const jsonLd = [...(page === HOME ? [organization(), website()] : []), ...(Astro
   <Head
     title={title}
     description={description}
-    path={page && !noindex ? href(page) : undefined}
+    path={path && !noindex ? path : undefined}
+    feed={hasFeed()}
     image={r.image}
     imageAlt={r.imageAlt}
     lang={lang}

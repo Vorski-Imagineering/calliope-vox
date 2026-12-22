@@ -1,0 +1,40 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { article } from '../../lib/structured-data';
+import { posts } from '../../lib/collections';
+import { site } from '../../site.config';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('journal', (e) => !e.data.draft);
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const post = (await posts('journal')).find((p) => p.id === entry.id)!;
+const day = (d: Date) => d.toISOString().slice(0, 10);
+---
+<Base
+  title={`${post.title} - ${site.name}`}
+  description={post.description}
+  path={post.url}
+  type="article"
+  jsonLd={[article({
+    headline: post.title,
+    description: post.description,
+    url: post.url,
+    datePublished: day(post.date),
+    dateModified: post.updated ? day(post.updated) : undefined,
+    author: { name: site.organization.name },
+    type: 'BlogPosting',
+  })]}
+>
+  <article class="section">
+    <div class="narrow">
+      <p class="overline"><a href="/journal/">Journal</a> · <time datetime={day(post.date)}>{day(post.date)}</time></p>
+      <h1>{post.title}</h1>
+      <Content />
+      <p><a href="/journal/">All posts</a></p>
+    </div>
+  </article>
+</Base>

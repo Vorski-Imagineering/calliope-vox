@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Check a built static site the way a crawler or an agent without JavaScript reads it.
-   Node 20+ only, no dependencies. Exit 1 on any error; warnings are printed.
+   Node 20+ only, no dependencies. Exit 1 on any error; warnings are printed
+   and never fail the check.
 
      node check-site.mjs --dist dist --site https://example.org
      node check-site.mjs --dist dist --site https://example.org --cname --min-text 500 --json report.json
@@ -18,7 +19,14 @@
    Site: robots.txt (not "Disallow: /" for every agent unless --allow-closed, names the
    sitemap on --site), sitemap-index.xml or sitemap.xml whose URLs equal the indexable pages,
    404.html, .nojekyll (warning), CNAME (with --cname, and matching --site's host),
-   llms.txt (optional; when present, its links to this site resolve). */
+   llms.txt (optional; when present, its links to this site resolve).
+
+   Warnings only (never fail the check; each is about search or sharing quality):
+     meta description under 70 or over 160 characters; title under 20 characters;
+     no <lastmod> in the sitemap, or the same one on every URL (a build date or a shallow
+     clone, not a page date); a blog (two or more posts) with no RSS/Atom feed, or a feed no
+     page links; a team page with no Person JSON-LD (a suggestion).
+   llms-full.txt, like llms.txt, is never required and never a rule. */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -75,6 +83,8 @@ const resolves = (p) => {
 const pages = files.filter((f) => f.endsWith('.html') && rel(f) !== '404.html');
 const indexable = [];
 const rows = [];
+const info = [];
+const feedLinks = [];
 
 for (const f of pages) {
   const where = urlOf(f);
@@ -101,6 +111,10 @@ for (const f of pages) {
     if (!m[2].startsWith('//') && !resolves(decode(m[2]))) err(where, `missing asset in inline style ${m[2]}`);
   }
 
+  for (const t of tags(html, 'link')) {
+    if ((attr(t, 'rel') || '').toLowerCase() === 'alternate' && /^application\/(rss|atom)\+xml$|^application\/feed\+json$/i.test(attr(t, 'type') || '')) feedLinks.push(attr(t, 'href'));
+  }
+
   const ld = all(html, /<script\b[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi);
   const ldTypes = [];
   for (const s of ld) {
@@ -123,8 +137,14 @@ for (const f of pages) {
 
   const titles = all(html, /<title[^>]*>([\s\S]*?)<\/title>/gi);
   if (titles.length !== 1 || !titles[0][1].trim()) err(where, `expected one non-empty <title>, found ${titles.length}`);
+  else if (decode(titles[0][1]).trim().length < 20) warn(where, `title is ${decode(titles[0][1]).trim().length} characters (under 20 says little in search results)`);
   const desc = metaBy(html, 'name', 'description');
   if (desc.length !== 1 || !(attr(desc[0], 'content') || '').trim()) err(where, `expected one non-empty meta description, found ${desc.length}`);
+  else {
+    const n = decode(attr(desc[0], 'content') || '').trim().length;
+    if (n && n < 70) warn(where, `meta description is ${n} characters (under 70 is too short to describe the page)`);
+    if (n > 160) warn(where, `meta description is ${n} characters (over 160 is cut off in search results)`);
+  }
   const htmlTag = tags(html, 'html')[0] || '';
   if (!attr(htmlTag, 'lang')) err(where, '<html> has no lang');
 
@@ -152,6 +172,10 @@ for (const f of pages) {
   if (h1 !== 1) err(where, `expected one <h1>, found ${h1}`);
   const text = textOf(html);
   if (text.length < MIN_TEXT) err(where, `only ${text.length} characters of text without JavaScript (minimum ${MIN_TEXT})`);
+
+  const h1Text = textOf((html.match(/<h1[\s>][\s\S]*?<\/h1>/i) || [''])[0]);
+  const ogType = attr(metaBy(html, 'property', 'og:type')[0] || '', 'content') || '';
+  info.push({ where, ldTypes, h1Text, ogType });
 
   rows.push({ page: where, indexable: true, kb: +(Buffer.byteLength(html) / 1024).toFixed(1), text: text.length, h1, jsonLd: ldTypes.join(' ') || '-' });
 }
@@ -185,18 +209,39 @@ else {
   const read = (n) => fs.readFileSync(path.join(DIST, n), 'utf8');
   const locsIn = (xml) => [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => decode(m[1]));
   let locs = [];
+  const lastmods = [];
+  const urlEntries = (xml) => [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1].match(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/)?.[1]);
   const top = read(sitemapFile);
   if (/<sitemapindex/.test(top)) {
     for (const u of locsIn(top)) {
       if (!u.startsWith(SITE + '/')) { err('sitemap', `child sitemap ${u} is not on ${SITE}`); continue; }
       const p = new URL(u).pathname.replace(/^\//, '');
       if (!has(p)) err('sitemap', `child sitemap ${u} is not in dist`);
-      else locs.push(...locsIn(read(p)));
+      else { locs.push(...locsIn(read(p))); lastmods.push(...urlEntries(read(p))); }
     }
-  } else locs = locsIn(top);
+  } else { locs = locsIn(top); lastmods.push(...urlEntries(top)); }
   const want = new Set(indexable.map((p) => SITE + p));
   for (const l of locs) if (!want.has(l)) err('sitemap', `lists ${l}, which is not an indexable page in dist`);
   for (const w of want) if (!locs.includes(w)) err('sitemap', `misses ${w}`);
+
+  // <lastmod> (warnings): honest page dates help crawlers decide what to fetch again.
+  const dated = lastmods.filter(Boolean);
+  if (locs.length && !dated.length) warn('sitemap', 'no <lastmod> on any URL (add each page\'s last-changed date, from frontmatter or git)');
+  else if (dated.length < locs.length) warn('sitemap', `${locs.length - dated.length} of ${locs.length} URLs have no <lastmod>`);
+  for (const d of dated) if (Number.isNaN(Date.parse(d))) { warn('sitemap', `<lastmod> ${d} is not a W3C date`); break; }
+  if (dated.length > 2 && new Set(dated.map((d) => d.slice(0, 10))).size === 1) warn('sitemap', `every URL has the same <lastmod> (${dated[0].slice(0, 10)}): a build date or a shallow git clone, not page dates`);
+}
+
+// ---------------------------------------------------------------- feed and people (warnings)
+const POST_URL = /^\/(blog|journal|news|posts|articles|notes|stories|updates)\/[^/]+\/$/;
+const posts = info.filter((i) => POST_URL.test(i.where) || i.ldTypes.some((t) => /Article|BlogPosting|NewsArticle/.test(t)) || i.ogType === 'article');
+const feedFiles = ['feed.xml', 'rss.xml', 'atom.xml', 'index.xml', 'feed.json', 'feed/index.xml'].filter(has);
+if (posts.length >= 2 && !feedLinks.length && !feedFiles.length) warn('feed', `${posts.length} posts but no RSS or Atom feed (readers and agents follow blogs through one)`);
+else if (feedFiles.length && !feedLinks.length) warn('feed', `${feedFiles.join(', ')} exists but no page links it with <link rel="alternate" type="application/rss+xml">`);
+const TEAM_URL = /^\/(team|our-team|the-team|people|our-people|staff|founders|leadership|authors|contributors|about-us\/team)\/$/;
+for (const i of info) {
+  const teamish = TEAM_URL.test(i.where) || /\b(our team|the team|meet the team|our people|founders)\b/i.test(i.h1Text) || /^team$/i.test(i.h1Text);
+  if (teamish && !i.ldTypes.some((t) => /\bPerson\b/.test(t))) warn(i.where, 'suggestion: a team page, but no Person JSON-LD (optional; see the website-seo skill)');
 }
 
 if (has('llms.txt')) {

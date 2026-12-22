@@ -5,7 +5,9 @@
 
      Organization + WebSite   the home page (Base adds them there by default)
      Event                    a page about one event
-     Article                  a post, report or essay */
+     Article                  a post, report or essay
+     Person                   a team member or author (components/Person.astro), tied to the
+                              Organization; optional, not used by default */
 import { site } from '../site.config';
 
 type Json = Record<string, unknown>;
@@ -116,6 +118,43 @@ export function article(a: ArticleInput, extra: Json = {}): Json {
     publisher: { '@id': ORG_ID() },
     inLanguage: site.lang,
     ...(a.image && { image: a.image.map(abs) }),
+    ...extra,
+  };
+}
+
+export interface PersonInput {
+  name: string;
+  /** Role in the organisation, e.g. 'Founder'. */
+  jobTitle?: string;
+  description?: string;
+  /** Page of this person on the site (e.g. /team/#ada) or their own site. */
+  url?: string;
+  image?: string;
+  /** Other profiles of the same person (LinkedIn, GitHub, ORCID): schema.org sameAs. */
+  sameAs?: string[];
+  email?: string;
+  /** Stable fragment for the person's @id, e.g. 'ada' gives /#person-ada. Default: from the name. */
+  id?: string;
+  /** false when the person is not part of the site's Organization (a guest author). Default true. */
+  member?: boolean;
+}
+
+/** One person, linked to the site's Organization (worksFor). Only people the page names,
+    with facts the page states. */
+export function person(p: PersonInput, extra: Json = {}): Json {
+  const slug = p.id ?? p.name.toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${origin()}/#person-${slug}`,
+    name: p.name,
+    ...(p.jobTitle && { jobTitle: p.jobTitle }),
+    ...(p.description && { description: p.description }),
+    ...(p.url && { url: abs(p.url) }),
+    ...(p.image && { image: abs(p.image) }),
+    ...(p.email && { email: p.email }),
+    ...(p.sameAs?.length && { sameAs: p.sameAs }),
+    ...(p.member !== false && { worksFor: { '@id': ORG_ID() } }),
     ...extra,
   };
 }
